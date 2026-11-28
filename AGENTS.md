@@ -12,6 +12,7 @@ If and only if `../.github/.agents/AGENTS.md` does not exist, read `../.agents/A
 - Preserve delivery semantics unless the task changes them: commit the Kafka offset only after a message is forwarded, published to the dead-letter topic, or superseded by debouncing; keep retry and debouncing behavior.
 - When adding or renaming settings, update appsettings.json, appsettings.Docker.json, deploy-via-docker/docker-compose.yml (`Kafka__*` environment variables) and README.md.
 - Keep credentials and secrets out of committed files and logs.
+- When behavior changes, add or update unit tests and README.md.
 
 ## Verification
 - Build prerequisites: `git submodule update --init --recursive` (msbuildLib).
