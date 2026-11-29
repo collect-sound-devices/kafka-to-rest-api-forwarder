@@ -35,6 +35,7 @@ public partial class KafkaConsumerService
         return new DebounceWorker<ForwardingMessage>(_volumeDebounceWindow,
             (message, ct) => ForwardDebouncedMessageAsync(eventName, consumer, deadLetterProducer, message, ct),
             (message, _) => IgnoreDebouncedMessageAsync(eventName, consumer, message),
+            _logger,
             cancellationToken);
     }
 
@@ -62,6 +63,7 @@ public partial class KafkaConsumerService
         private readonly TimeSpan _debounceWindow;
         private readonly Func<TMessage, CancellationToken, Task> _forwardMessageAsync;
         private readonly Func<TMessage, CancellationToken, Task> _ignoreMessageAsync;
+        private readonly ILogger _logger;
 
         private readonly Channel<TMessage> _queue =
             Channel.CreateUnbounded<TMessage>(new UnboundedChannelOptions
@@ -73,11 +75,13 @@ public partial class KafkaConsumerService
         public DebounceWorker(TimeSpan window,
             Func<TMessage, CancellationToken, Task> forwardMessageAsync,
             Func<TMessage, CancellationToken, Task> ignoreMessageAsync,
+            ILogger logger,
             CancellationToken stopToken)
         {
             _debounceWindow = window;
             _forwardMessageAsync = forwardMessageAsync;
             _ignoreMessageAsync = ignoreMessageAsync;
+            _logger = logger;
             _stopToken = stopToken;
             _workerTask = Task.Run(RunAsync, stopToken);
         }
@@ -106,9 +110,10 @@ public partial class KafkaConsumerService
                     {
                         await _ignoreMessageAsync(messageToForward, _stopToken);
                     }
-                    catch
+                    catch (Exception ex)
                     {
-                        // Ignored
+                        // The worker keeps running; the superseded message's offset is not stored.
+                        _logger.LogError(ex, "Debouncing failed to store the offset of a superseded message.");
                     }
 
                     messageToForward = candidateMessage; // keep the most recent within the window
@@ -157,9 +162,14 @@ public partial class KafkaConsumerService
                     {
                         await _forwardMessageAsync(messageToForward, _stopToken);
                     }
-                    catch
+                    catch (OperationCanceledException) when (_stopToken.IsCancellationRequested)
                     {
-                        // Ignored
+                        // Host shutdown
+                    }
+                    catch (Exception ex)
+                    {
+                        // The worker keeps running; the chosen message's offset is not stored.
+                        _logger.LogError(ex, "Debouncing failed to forward the chosen message or to store its offset.");
                     }
                 }
             }
