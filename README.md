@@ -6,7 +6,7 @@ KafkaToRestApiForwarder is similar to a RmqToRestApiForwarder microservice, leve
 ## Motivation
 
 KafkaToRestApiForwarder's purpose is to forward and deliver the Kafka events produced by Windows and Linux Sound Scanners (see [WinSoundScanner](https://github.com/collect-sound-devices/win-sound-scanner-go) and [LinuxSoundScanner](https://github.com/collect-sound-devices/linux-sound-scanner) )
-to the audio device repository REST API, see [AudioDeviceRepoServer](https://github.com/collect-sound-devices/[DeviceRepositoryServer](https://github.com/collect-sound-devices/audio-device-repo-server))
+to the audio device repository REST API, see [AudioDeviceRepoServer](https://github.com/collect-sound-devices/audio-device-repo-server).
 
 ## Place in *collect-sound-devices* Architecture
 
@@ -177,8 +177,8 @@ F -->|"max retries exceeded"| H
   - **.NET 10 Worker Service / Generic Host** builds the forwarding service.
   - **Confluent.Kafka** library for interacting with Kafka.
   - **NLog** logging library for .NET.
-  - Distributed as a Docker container, see `docker-compose.yml`. The respective images are built via GitHub Actions CI/CD pipeline
-    and regularly published to GitHub Container Registry.
+  - Distributed as a Docker container, see `deploy-via-docker/docker-compose.yml`. The respective images are built via GitHub Actions CI/CD pipeline
+    and published to Docker Hub (`danzigereduard/kafka-to-rest-api-forwarder`).
 - Kafka:
   - Distributed as a Docker container, see the official Apache Kafka Docker image and `docker-compose.yml`.
 
@@ -196,25 +196,25 @@ F -->|"max retries exceeded"| H
 ## Developer Environment: How to Build and Run (Windows)
 
 1. Install Visual Studio 2026 or the .NET 10 SDK
-2. Restore packages and build the solution:
+2. Fetch the `msbuildLib` submodule, restore packages and build the solution:
 
     ```powershell
-    # Using dotnet CLI
+    git submodule update --init --recursive
     dotnet build KafkaToRestApiForwarder.sln -c Release
     ```
 
-3. (Optional) Publish a self-contained single-file for Windows x64:
+3. Run the unit tests (CI runs them on every pull request and before each release):
 
     ```powershell
-    # Publish with the included publish profile
-    dotnet publish "Projects/KafkaToRestApiForwarder/KafkaToRestApiForwarder.csproj" -c Release -p:PublishProfile=WinX64
+    dotnet test Tests/KafkaToRestApiForwarder.Tests/KafkaToRestApiForwarder.Tests.csproj -c Release
     ```
 
 ## Changelog
+- 2026-11-29: Unit tests run in CI on pull requests, on `develop` and before each release
 - 2026-06-18: Logging runtime version, build information and operating system details at startup
 - 2026-06-16: Debouncing of frequent volume-change PUT-requests 
 - 2026-06-03: Extra API service is used to start an Audio Repository API Codespace 
-- 2026-05-25: Initialized as alternative to RabbitMQ-to-REST-API-Farwarder
+- 2026-05-25: Initialized as alternative to RabbitMQ-to-REST-API-Forwarder
 
 ## License
 

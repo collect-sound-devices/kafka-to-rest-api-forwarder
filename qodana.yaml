@@ -42,6 +42,7 @@ exclude:
       - Projects\KafkaToRestApiForwarder\appsettings.json
 #      - Projects\KafkaToRestApiForwarder\ConfigurationRecords.cs
       - docker-compose.yml
+      - KafkaToRestApiForwarder.sln.DotSettings
 
 #Execute shell command before Qodana execution (Applied in CI/CD pipeline)
 #bootstrap: sh ./prepare-qodana.sh

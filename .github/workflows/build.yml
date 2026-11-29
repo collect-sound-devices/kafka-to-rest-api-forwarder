@@ -74,6 +74,10 @@ jobs:
       run: |
         msbuild /p:Configuration=Release /target:Rebuild -restore
 
+    - name: Run unit tests
+      run: |
+        dotnet test Tests/KafkaToRestApiForwarder.Tests/KafkaToRestApiForwarder.Tests.csproj -c Release --no-build
+
     - name: Upload entire artifacts directory
       # Release notes and compose are placed to the artifacts directory, we need it.
       uses: actions/upload-artifact@v4
